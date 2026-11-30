@@ -319,7 +319,7 @@ $$
 # Ledoit-Wolf (2004a): shrink toward the average variance times the identity
 ledoit_wolf <- function(x) {
   t <- nrow(x)
-  x <- sweep(x, 2, colMeans(x))
+  x <- scale(x, scale = FALSE)
   sample <- crossprod(x) / t
   target <- mean(diag(sample)) * diag(ncol(x))
   products <- map_dbl(seq_len(t), \(s) sum((tcrossprod(x[s, ]) - sample)^2))
