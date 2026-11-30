@@ -110,7 +110,7 @@ tangency <- function(mu, sigma) {
   weights / sum(weights)
 }
 
-min_variance_no_short <- function(sigma) {
+min_variance_no_short_weights <- function(sigma) {
   solve.QP(
     Dmat = sigma,
     dvec = rep(0, n_stocks),
@@ -545,7 +545,7 @@ backtest <- map(seq(window_length + 1, n_months), \(t) {
     "1/N" = rep(1 / n_stocks, n_stocks),
     "Plug-in minimum variance" = mvp(sigma_hat),
     "Ledoit-Wolf minimum variance" = mvp(sigma_lw),
-    "Minimum variance, no short sales" = min_variance_no_short(sigma_hat),
+    "Minimum variance, no short sales" = min_variance_no_short_weights(sigma_hat),
     "Bayes-Stein and Ledoit-Wolf tangency" = tangency(
       bayes_stein(window)$mu,
       sigma_lw

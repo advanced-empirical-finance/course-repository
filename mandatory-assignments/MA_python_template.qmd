@@ -38,16 +38,7 @@ import polars as pl
 import tidyfinance as tf
 from great_tables import GT
 from mizani.formatters import percent_format
-from plotnine import (
-    aes,
-    facet_wrap,
-    geom_histogram,
-    ggplot,
-    labs,
-    scale_x_continuous,
-    theme,
-    theme_bw,
-)
+from plotnine import *
 
 # Sample and constants: change them here, nowhere else
 symbols = ["AAPL", "MSFT", "BA"]
