@@ -123,7 +123,7 @@ months <- seq(window_length + 1, nrow(excess_matrix))
 ledoit_wolf <- function(x) {
   t <- nrow(x)
   n <- ncol(x)
-  x <- sweep(x, 2, colMeans(x))
+  x <- scale(x, scale = FALSE)
   sample <- crossprod(x) / t
   m <- sum(diag(sample)) / n
   d2 <- sum((sample - m * diag(n))^2) / n

@@ -20,7 +20,7 @@ bibliography: references.bib
 import polars as pl
 import tidyfinance as tf
 from great_tables import GT
-from plotnine import aes, geom_line, ggplot, labs, scale_y_log10, theme_minimal
+from plotnine import *
 
 # Sample and constants: change them here, nowhere else
 symbols = ["AAPL", "JPM", "XOM"]

@@ -28,7 +28,7 @@ if (live) {
 #| include: false
 import polars as pl
 import tidyfinance as tf
-from plotnine import aes, facet_wrap, geom_line, ggplot, labs, theme_bw
+from plotnine import *
 ```
 
 # Welcome!
