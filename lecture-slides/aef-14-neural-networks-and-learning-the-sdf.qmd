@@ -8,6 +8,7 @@ date: 2027-04-22
 #| include: false
 library(tidyverse)
 library(nanoparquet)
+library(tidyfinance)
 library(glmnet)
 library(rpart)
 library(tidymodels)
@@ -69,19 +70,14 @@ from sklearn.neural_network import MLPRegressor
 #| label: lectures-10-to-13-code
 #| include: false
 # The data, the ridge SDF and the forecast panel of lectures 10 to 13
-osap_url <- paste0(
-  "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/",
-  "Data-Release-2026.10/Portfolios/Full%20Sets%20OP/PredictorLSretWide.parquet"
-)
-osap_file <- "data/osap_long_short_returns.parquet"
-if (!file.exists(osap_file)) {
-  download.file(osap_url, osap_file, mode = "wb")
-}
-anomalies <- read_parquet(osap_file) |>
-  mutate(date = floor_date(as.Date(date), "month")) |>
-  filter(between(date, sample_start, sample_end)) |>
+anomalies <- download_data(
+  domain = "Open Source Asset Pricing",
+  dataset = "long_short_returns",
+  start_date = sample_start,
+  end_date = sample_end
+) |>
   select(date, where(\(x) !anyNA(x)))
-returns <- as.matrix(select(anomalies, -date)) / 100
+returns <- as.matrix(select(anomalies, -date))
 estimation <- anomalies$date < test_start
 x_estimation <- returns[estimation, ]
 
@@ -116,7 +112,6 @@ macro <- read_parquet("data/macro_predictors.parquet") |>
   }))
 panel <- anomalies |>
   pivot_longer(-date, names_to = "anomaly", values_to = "ret") |>
-  mutate(ret = ret / 100) |>
   arrange(anomaly, date) |>
   mutate(
     ret_lag_1 = lag(ret),
