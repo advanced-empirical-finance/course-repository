@@ -9,6 +9,7 @@ date: 2027-04-26
 #| include: false
 library(tidyverse)
 library(nanoparquet)
+library(tidyfinance)
 library(tidymodels)
 library(scales)
 library(ggridges)
@@ -44,10 +45,8 @@ number_text <- function(x, accuracy, ...) {
   number(x, accuracy, style_negative = "minus", ...)
 }
 
-# Private on eumel until the papers are public: the factor library paper, with
-# the composite spread and the paths of OSAP and JKP, and Scheuch & Voigt
-# (2026) on the construction premium
-factor_library_paper <- "~/claude-home/paper-factor-library"
+# Private on eumel until the paper is public: Scheuch & Voigt (2026) on the
+# construction premium
 construction_paper <- "~/claude-home/apt-and-nse"
 
 # Colours of the slides, used by the figures
@@ -71,20 +70,15 @@ comparison_survey <- "aef27-ex08-scoreboard"
 # Every row of the out-of-sample comparison, with the code of lectures 10 to 14
 
 # Lecture 10: the zoo, the sample split, the Sharpe ratio metric and the
-# workflows. Months start on their first day, as in lectures 13 and 14
-osap_url <- paste0(
-  "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/",
-  "Data-Release-2026.10/Portfolios/Full%20Sets%20OP/PredictorLSretWide.parquet"
-)
-osap_file <- "data/osap_long_short_returns.parquet"
-if (!file.exists(osap_file)) {
-  download.file(osap_url, osap_file, mode = "wb")
-}
-anomalies <- read_parquet(osap_file) |>
-  mutate(date = floor_date(date, "month")) |>
-  filter(between(date, sample_start, sample_end)) |>
+# workflows
+anomalies <- download_data(
+  domain = "Open Source Asset Pricing",
+  dataset = "long_short_returns",
+  start_date = sample_start,
+  end_date = sample_end
+) |>
   select(date, where(\(x) !anyNA(x))) |>
-  mutate(across(-date, \(x) x / 100), y = 1)
+  mutate(y = 1)
 anomaly_names <- setdiff(names(anomalies), c("date", "y"))
 sample_split <- make_splits(
   filter(anomalies, date < test_start),
@@ -437,27 +431,62 @@ if (live) {
 ```{r}
 #| label: trading-costs
 #| include: false
-# The zoo anomalies in the factor library: the path of each characteristic
-# as in its original study (OSAP). For now the flag is in the private grid of
-# the paper; the next Hugging Face release of the grid adds it
-library_grid <- read_parquet(
-  file.path(factor_library_paper, "data/processed/portfolio_sort_grid.parquet"),
-  col_select = c("id", "sorting_variable", "is_osap_path")
-)
+# The factor library (Frey, Scheuch, Voigt & Weiss) via tidyfinance: every
+# characteristic built as in its original study (OSAP) and as by Jensen, Kelly
+# & Pedersen (JKP), with returns and trading costs (composite spread). A cost
+# file holds 1,000 paths, so the first render downloads 10 paths at a time and
+# keeps the result in data/ (about 15 minutes)
+library_file <- "data/factor_library_osap_jkp.parquet"
+if (!file.exists(library_file)) {
+  library_paths <- download_data(
+    domain = "Tidy Finance",
+    dataset = "factor_library_grid"
+  ) |>
+    filter(is_osap_path | is_jkp_path) |>
+    select(id, sorting_variable, is_osap_path, is_jkp_path)
+  download_paths <- function(ids) {
+    returns <- download_data(
+      domain = "Tidy Finance",
+      dataset = "factor_library",
+      ids = ids
+    ) |>
+      select(id, date, ret)
+    costs <- download_data(
+      domain = "Tidy Finance",
+      dataset = "factor_library_costs",
+      ids = ids
+    ) |>
+      select(id, date, turnover, microcap_share, cost = cost_composite_spread)
+    inner_join(returns, costs, join_by(id, date))
+  }
+  split(library_paths$id, ceiling(seq_along(library_paths$id) / 10)) |>
+    map(download_paths) |>
+    list_rbind() |>
+    inner_join(library_paths, join_by(id)) |>
+    write_parquet(library_file)
+}
+factor_library <- read_parquet(library_file)
+
+# The zoo anomalies in the factor library: the OSAP path of each
+# characteristic. The library writes most names without underscores
 zoo_paths <- tibble(
   anomaly = anomaly_names,
-  sorting_variable = str_to_lower(anomaly_names)
+  name = str_remove_all(anomaly_names, "_")
 ) |>
-  inner_join(filter(library_grid, is_osap_path), join_by(sorting_variable))
+  inner_join(
+    factor_library |>
+      filter(is_osap_path) |>
+      distinct(id, sorting_variable) |>
+      mutate(name = str_remove_all(sorting_variable, "_")),
+    join_by(name)
+  )
 
 # Each month of the test sample: the turnover, the microcap share and the cost
-# of each anomaly's own trades under the composite spread. The file holds the
-# rows of these paths from the cost files of the paper's library build on
-# UCloud (Hugging Face has the quoted spread only so far); never committed
-library_costs <- read_parquet("data/factor_library_costs_zoo.parquet") |>
+# of each anomaly's own trades
+library_costs <- factor_library |>
   inner_join(select(zoo_paths, id, anomaly), join_by(id)) |>
   filter(between(date, test_start, sample_end)) |>
-  select(date, anomaly, turnover, microcap_share, cost = cost_composite_spread)
+  select(date, anomaly, turnover, microcap_share, cost)
 inside_turnover <- mean(library_costs$turnover)
 inside_microcaps <- mean(library_costs$microcap_share, na.rm = TRUE)
 
@@ -638,16 +667,36 @@ comparison |>
 #| fig-height: 3.2
 # The premium of every characteristic of the factor library, 1960–2025, in
 # percent per year: built as in its original study (OSAP) or as by Jensen,
-# Kelly & Pedersen (JKP), before costs and after the composite spread.
-# Private paper files for now; the next Hugging Face release adds the flags
-premia <- read_csv(
-  file.path(factor_library_paper, "data/analysis/net_premia.csv"),
-  show_col_types = FALSE
+# Kelly & Pedersen (JKP), before costs and after the composite spread. Each
+# path over its own sample, from its first to its last month with a return;
+# t-statistics with Newey-West standard errors (6 lags)
+newey_west_t <- function(x, lags = 6) {
+  u <- x - mean(x)
+  n <- length(x)
+  gamma <- map_dbl(0:lags, \(l) sum(u[(l + 1):n] * u[1:(n - l)]) / n)
+  weights <- 1 - (1:lags) / (lags + 1)
+  mean(x) / sqrt((gamma[1] + 2 * sum(weights * gamma[-1])) / n)
+}
+own_sample <- factor_library |>
+  filter(any(ret != 0), .by = id) |>
+  filter(between(date, min(date[ret != 0]), max(date[ret != 0])), .by = id) |>
+  pivot_longer(
+    c(is_osap_path, is_jkp_path),
+    names_to = "rule",
+    values_to = "in_rule"
+  ) |>
+  filter(in_rule) |>
+  mutate(rule = if_else(rule == "is_osap_path", "reference", "jkp"))
+premia <- bind_rows(
+  own_sample |> mutate(measure = "gross", net = ret),
+  own_sample |>
+    filter(!is.na(cost)) |>
+    mutate(measure = "composite_spread", net = ret - cost)
 ) |>
-  filter(
-    window == "full",
-    rule %in% c("reference", "jkp"),
-    measure %in% c("gross", "composite_spread")
+  summarize(
+    premium = 1200 * mean(net),
+    t_premium = newey_west_t(net),
+    .by = c(id, sorting_variable, rule, measure)
   ) |>
   mutate(
     construction = if_else(
@@ -663,12 +712,11 @@ premium_medians <- premia |>
     significant = mean(t_premium > qnorm(0.975)),
     .by = c(rule, measure)
   )
-microcap_median <- read_csv(
-  file.path(factor_library_paper, "data/analysis/reference_path_costs.csv"),
-  show_col_types = FALSE
-) |>
-  filter(variable == "microcap_share") |>
-  summarize(median = median(value), .by = rule) |>
+# The median path's average share of weight in microcaps
+microcap_median <- own_sample |>
+  filter(!is.na(microcap_share)) |>
+  summarize(microcap_share = mean(microcap_share), .by = c(id, rule)) |>
+  summarize(median = median(microcap_share), .by = rule) |>
   deframe()
 premium_text <- function(rule_name, measure_name, statistic = "median") {
   value <- premium_medians |>

@@ -5,7 +5,7 @@ version = "4.6.1"
 
 [[package]]
 name = "BH"
-version = "1.90.0-4.1"
+version = "1.90.0-4.4.1"
 source = "cran"
 raw_version = "1.90.0-1"
 url = "https://cran.r-project.org/src/contrib/BH_1.90.0-1.tar.gz"
@@ -143,7 +143,7 @@ checksum = "md5:353d35176db9c570705a0a324c06fdca"
 
 [[package]]
 name = "RcppArmadillo"
-version = "15.6.2-4.1"
+version = "15.6.2-4.4.1"
 source = "cran"
 raw_version = "15.6.2-1"
 url = "https://cran.r-project.org/src/contrib/RcppArmadillo_15.6.2-1.tar.gz"
@@ -155,7 +155,7 @@ requires = [
 
 [[package]]
 name = "RcppEigen"
-version = "0.3.4-4.0.2"
+version = "0.3.4-4.4.0.2"
 source = "cran"
 raw_version = "0.3.4.0.2"
 url = "https://cran.r-project.org/src/contrib/RcppEigen_0.3.4.0.2.tar.gz"
@@ -635,7 +635,7 @@ checksum = "md5:196b1c5e8adafec4b5bb9123864b52b4"
 
 [[package]]
 name = "data.table"
-version = "1.18.6-4.1"
+version = "1.18.6-4.4.1"
 source = "cran"
 raw_version = "1.18.6.1"
 url = "https://cran.r-project.org/src/contrib/data.table_1.18.6.1.tar.gz"
@@ -1580,7 +1580,7 @@ requires = ["rlang"]
 
 [[package]]
 name = "lbfgs"
-version = "1.2.1-4.2"
+version = "1.2.1-4.4.2"
 source = "cran"
 raw_version = "1.2.1.2"
 url = "https://cran.r-project.org/src/contrib/lbfgs_1.2.1.2.tar.gz"
@@ -1816,7 +1816,7 @@ checksum = "md5:63b195beb45883dd357387ee29164607"
 
 [[package]]
 name = "numDeriv"
-version = "2016.8.1-4.1"
+version = "2016.8.1-4.4.1"
 source = "cran"
 raw_version = "2016.8-1.1"
 url = "https://cran.r-project.org/src/contrib/numDeriv_2016.8-1.1.tar.gz"
@@ -2512,7 +2512,7 @@ requires = [
 
 [[package]]
 name = "shape"
-version = "1.4.6-4.1"
+version = "1.4.6-4.4.1"
 source = "cran"
 raw_version = "1.4.6.1"
 url = "https://cran.r-project.org/src/contrib/shape_1.4.6.1.tar.gz"
@@ -2683,11 +2683,11 @@ requires = [
 
 [[package]]
 name = "tidyfinance"
-version = "1.0.0"
+version = "1.1.0"
 source = "cran"
-raw_version = "1.0.0"
-url = "https://cran.r-project.org/src/contrib/tidyfinance_1.0.0.tar.gz"
-checksum = "md5:b2478d30fc9e57cc26099f576fc1ade0"
+raw_version = "1.1.0"
+url = "https://cran.r-project.org/src/contrib/tidyfinance_1.1.0.tar.gz"
+checksum = "md5:c113a0ddefddf3b6050fabf85289924e"
 requires = [
     "cli",
     "dplyr",

@@ -9,6 +9,7 @@ date: 2027-04-19
 #| include: false
 library(tidyverse)
 library(nanoparquet)
+library(tidyfinance)
 library(rpart)
 library(tidymodels)
 library(scales)
@@ -49,19 +50,14 @@ from sklearn.tree import DecisionTreeRegressor
 #| label: lectures-10-to-12-code
 #| include: false
 # The data and functions of lectures 10 to 12
-osap_url <- paste0(
-  "https://huggingface.co/datasets/OpenSourceAP/CrossSection/resolve/",
-  "Data-Release-2026.10/Portfolios/Full%20Sets%20OP/PredictorLSretWide.parquet"
-)
-osap_file <- "data/osap_long_short_returns.parquet"
-if (!file.exists(osap_file)) {
-  download.file(osap_url, osap_file, mode = "wb")
-}
-anomalies <- read_parquet(osap_file) |>
-  mutate(date = floor_date(as.Date(date), "month")) |>
-  filter(between(date, sample_start, sample_end)) |>
+anomalies <- download_data(
+  domain = "Open Source Asset Pricing",
+  dataset = "long_short_returns",
+  start_date = sample_start,
+  end_date = sample_end
+) |>
   select(date, where(\(x) !anyNA(x)))
-returns <- as.matrix(select(anomalies, -date)) / 100
+returns <- as.matrix(select(anomalies, -date))
 estimation <- anomalies$date < test_start
 x_estimation <- returns[estimation, ]
 
@@ -491,7 +487,6 @@ plot_step(tree_steps[[4]])
 momentum_months <- 12
 panel <- anomalies |>
   pivot_longer(-date, names_to = "anomaly", values_to = "ret") |>
-  mutate(ret = ret / 100) |>
   arrange(anomaly, date) |>
   mutate(
     ret_lag_1 = lag(ret),
@@ -517,7 +512,6 @@ momentum_months = 12
 panel = (
     anomalies.select("date", *complete)
     .unpivot(index="date", variable_name="anomaly", value_name="ret")
-    .with_columns(pl.col("ret") / 100)
     .sort("anomaly", "date")
     .with_columns(
         ret_lag_1=pl.col("ret").shift(1).over("anomaly"),
@@ -538,7 +532,7 @@ panel = (
 #| label: show-panel
 #| echo: false
 # Two anomalies in the last two months of the estimation sample
-example_anomalies <- c(AssetGrowth = "Asset growth", BM = "Book-to-market")
+example_anomalies <- c(asset_growth = "Asset growth", bm = "Book-to-market")
 panel |>
   filter(
     anomaly %in% names(example_anomalies),
