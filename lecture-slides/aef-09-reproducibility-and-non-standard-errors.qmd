@@ -9,7 +9,7 @@ revealjs-plugins:
 #| label: load-packages-r
 #| include: false
 library(tidyverse)
-library(nanoparquet)
+library(tidyfinance)
 library(scales)
 
 source("lecture-slides/_live-poll.R")
@@ -721,9 +721,12 @@ If the answer depends on the choices, build each factor along every reasonable p
 zoo_start <- ymd("1973-01-01")
 zoo_end <- ymd("2023-12-31")
 zoo_test_start <- ymd("2000-01-01")
-n_anomalies <- read_parquet("data/osap_long_short_returns.parquet") |>
-  mutate(date = floor_date(as.Date(date), "month")) |>
-  filter(between(date, zoo_start, zoo_end)) |>
+n_anomalies <- download_data(
+  domain = "Open Source Asset Pricing",
+  dataset = "long_short_returns",
+  start_date = zoo_start,
+  end_date = zoo_end
+) |>
   select(-date) |>
   select(where(\(x) !anyNA(x))) |>
   ncol()
