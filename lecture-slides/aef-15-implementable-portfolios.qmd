@@ -780,34 +780,11 @@ The original constructions earn the largest premia before costs and lose them to
 
 ## The construction premium
 
-```{r}
-#| label: construction-premia-data
-#| include: false
-# Scheuch & Voigt (2026): the common construction premium of each choice, the
-# posterior mean and standard deviation, in CAPM alpha per year relative to
-# the average choice of its decision. data-raw/construction_premium.R extracts
-# the files from the paper's results
-common_premia <- read_parquet("data/construction_premia.parquet")
-construction_facts <- read_parquet("data/construction_facts.parquet")
-n_characteristics <- construction_facts$n_characteristics
-paths_per_characteristic <- construction_facts$paths_per_characteristic
-# Best minus worst path: the largest minus the smallest premium of every
-# decision, summed over the decisions and rounded as in the paper
-decision_ranges <- common_premia |>
-  summarize(largest = max(mean_pa), smallest = min(mean_pa), .by = decision)
-path_gap <- round(sum(decision_ranges$largest), 1) +
-  round(-sum(decision_ranges$smallest), 1)
-timing_gap <- decision_ranges |>
-  filter(decision %in% c("sorting_variable_lag", "rebalancing")) |>
-  summarize(gap = round(sum(largest - smallest), 1)) |>
-  pull(gap)
-```
-
 :::: {.columns}
 ::: {.column width="40%"}
-- **Scheuch & Voigt (2026):** `r n_characteristics` characteristics, each built along `r comma(paths_per_characteristic)` paths of construction choices, and a Bayesian model that separates the alpha of a characteristic from the premia of its choices
+- **Scheuch & Voigt (2026):** 176 characteristics, each built along 23,040 paths of construction choices, and a Bayesian model that separates the alpha of a characteristic from the premia of its choices
 - **Common construction premium:** a choice that raises the alpha of most characteristics at once, such as the choices in red
-- **Best minus worst path:** `r number(path_gap, 0.1)`% per year; `r number(timing_gap, 0.1)`% from the timing (lag, rebalancing), `r number(path_gap - timing_gap, 0.1)`% from which stocks a factor holds and how
+- **Best minus worst path:** 2.2% per year; 0.7% from the timing (lag, rebalancing), 1.5% from which stocks a factor holds and how
 :::
 
 ::: {.column width="60%"}
@@ -816,6 +793,24 @@ timing_gap <- decision_ranges |>
 #| echo: false
 #| fig-width: 5.6
 #| fig-height: 4.6
+# Scheuch & Voigt (2026), "From Concept to Factor: The Construction Premium":
+# the common construction premium of each choice, posterior mean and standard
+# deviation, in CAPM alpha per year (percent) relative to the average choice
+# of its decision
+common_premia <- tribble(
+  ~decision,              ~choice,       ~mean_pa, ~sd_pa,
+  "min_size_quantile",    "none",           0.227,  0.029,
+  "min_size_quantile",    "20%",           -0.227,  0.029,
+  "sorting_variable_lag", "1m",             0.254,  0.030,
+  "sorting_variable_lag", "ff",             0.002,  0.030,
+  "sorting_variable_lag", "3m",            -0.077,  0.027,
+  "sorting_variable_lag", "6m",            -0.179,  0.035,
+  "weighting_scheme",     "EW",             0.190,  0.028,
+  "weighting_scheme",     "capped VW",     -0.061,  0.023,
+  "weighting_scheme",     "VW",            -0.129,  0.031,
+  "rebalancing",          "monthly",        0.157,  0.030,
+  "rebalancing",          "annual",        -0.157,  0.030
+)
 # The four decisions with the largest premia, in plain names
 choice_labels <- c(
   "min_size_quantile.none" = "Keep small stocks",
@@ -879,34 +874,24 @@ common_premia |>
 ## The construction premium after costs
 
 ```{r}
-#| label: construction-sort
-#| include: false
-# Scheuch & Voigt (2026), out of sample: every month, the model estimated on
-# the months up to then sorts the factors of each characteristic into ten
-# groups by their posterior construction premium, held over the next month.
-# Returns relative to the average factor of the characteristic, CAPM alphas in
-# percent per year, before costs and after half the quoted spread
-construction_sort <- read_parquet("data/construction_sort.parquet")
-sort_months <- c(construction_facts$sort_start, construction_facts$sort_end)
-sort_value <- function(group, measure_name, column) {
-  construction_sort |>
-    filter(portfolio == group, measure == measure_name) |>
-    pull({{ column }})
-}
-break_even <- construction_facts$break_even
-```
-
-```{r}
 #| label: plot-construction-sort
 #| echo: false
 #| fig-width: 10
 #| fig-height: 3.3
-construction_sort |>
-  filter(portfolio != "high minus low") |>
+# Scheuch & Voigt (2026), out of sample from January 1994 to December 2024:
+# every month, the model estimated on the months up to then sorts the factors
+# of each characteristic into ten groups by their posterior construction
+# premium, held over the next month. CAPM alphas in percent per year relative
+# to the average factor of the characteristic
+tibble(
+  group = 1:10,
+  before = c(-1.19, -0.85, -0.68, -0.55, -0.37, -0.13, 0.12, 0.45, 1.02, 2.18),
+  after = c(0.92, 0.87, 0.69, 0.42, 0.02, -0.19, -0.44, -0.51, -0.45, -1.32)
+) |>
+  pivot_longer(-group, names_to = "costs", values_to = "capm_alpha_pa") |>
   mutate(
-    group = as.integer(portfolio),
     costs = if_else(
-      measure == "before costs",
+      costs == "before",
       "Before costs",
       "After half the quoted spread"
     )
@@ -935,8 +920,8 @@ construction_sort |>
   theme(legend.position = "right")
 ```
 
-- **Out of sample,** `r format(sort_months[1], "%B %Y")` to `r format(sort_months[2], "%B %Y")`: the factors with the largest posterior construction premium earn a CAPM alpha of `r number(sort_value("high minus low", "before costs", capm_alpha_pa), 0.1)`% per year more than those with the smallest (t = `r number(sort_value("high minus low", "before costs", capm_t_statistic), 0.1)`), but `r number(-sort_value("high minus low", "net 1", capm_alpha_pa), 0.1)`% less after half the quoted spread of every trade (t = `r number_text(sort_value("high minus low", "net 1", capm_t_statistic), 0.1)`); the difference breaks even at `r percent(break_even, 1)` of the quoted half-spread
-- **Why:** the largest group holds `r percent(sort_value("10", "before costs", microcap_share), 1)` of its weight in microcaps and turns over `r percent(sort_value("10", "before costs", turnover), 1)` a month, the smallest `r percent(sort_value("1", "before costs", microcap_share), 1)` and `r percent(sort_value("1", "before costs", turnover), 1)`
+- **Out of sample,** January 1994 to December 2024: the factors with the largest posterior construction premium earn a CAPM alpha of 3.4% per year more than those with the smallest (t = 7.2), but 2.2% less after half the quoted spread of every trade (t = −2.7); the difference breaks even at 60% of the quoted half-spread
+- **Why:** the largest group holds 32% of its weight in microcaps and turns over 43% a month, the smallest 7% and 21%
 
 ## The costs of a portfolio of anomalies
 
