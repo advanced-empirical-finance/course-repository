@@ -45,9 +45,6 @@ number_text <- function(x, accuracy, ...) {
   number(x, accuracy, style_negative = "minus", ...)
 }
 
-# Private on eumel until the paper is public: Scheuch & Voigt (2026) on the
-# construction premium
-construction_paper <- "~/claude-home/apt-and-nse"
 
 # Colours of the slides, used by the figures
 ku_red <- "#901A1E"
@@ -788,20 +785,12 @@ The original constructions earn the largest premia before costs and lose them to
 #| include: false
 # Scheuch & Voigt (2026): the common construction premium of each choice, the
 # posterior mean and standard deviation, in CAPM alpha per year relative to
-# the average choice of its decision
-construction_estimates <- read_parquet(
-  file.path(construction_paper, "data/analysis/theta.parquet")
-)
-n_characteristics <- construction_estimates |>
-  filter(parameter == "concept alpha") |>
-  nrow()
-construction_paths <- read_parquet(
-  file.path(construction_paper, "data/analysis/paths.parquet"),
-  col_select = "concept"
-)
-paths_per_characteristic <- nrow(construction_paths) / n_characteristics
-common_premia <- construction_estimates |>
-  filter(parameter == "common effect")
+# the average choice of its decision. data-raw/construction_premium.R extracts
+# the files from the paper's results
+common_premia <- read_parquet("data/construction_premia.parquet")
+construction_facts <- read_parquet("data/construction_facts.parquet")
+n_characteristics <- construction_facts$n_characteristics
+paths_per_characteristic <- construction_facts$paths_per_characteristic
 # Best minus worst path: the largest minus the smallest premium of every
 # decision, summed over the decisions and rounded as in the paper
 decision_ranges <- common_premia |>
@@ -897,25 +886,14 @@ common_premia |>
 # groups by their posterior construction premium, held over the next month.
 # Returns relative to the average factor of the characteristic, CAPM alphas in
 # percent per year, before costs and after half the quoted spread
-construction_sort <- read_parquet(
-  file.path(construction_paper, "data/analysis/construction_sort.parquet")
-) |>
-  filter(measure %in% c("before costs", "net 1"))
-sort_months <- read_parquet(
-  file.path(construction_paper, "data/analysis/construction_portfolios.parquet")
-) |>
-  pull(date) |>
-  range()
+construction_sort <- read_parquet("data/construction_sort.parquet")
+sort_months <- c(construction_facts$sort_start, construction_facts$sort_end)
 sort_value <- function(group, measure_name, column) {
   construction_sort |>
     filter(portfolio == group, measure == measure_name) |>
     pull({{ column }})
 }
-break_even <- read_parquet(
-  file.path(construction_paper, "data/analysis/break_even.parquet")
-) |>
-  filter(comparison == "construction") |>
-  pull(break_even)
+break_even <- construction_facts$break_even
 ```
 
 ```{r}

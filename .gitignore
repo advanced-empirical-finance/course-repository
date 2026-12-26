@@ -19,7 +19,8 @@ lecture-slides/*_files/
 /.uvr/library/
 /.uvr/activate*
 
-# data/ holds the public datasets of the course (made by data-raw/public_data.R);
+# data/ holds the public datasets of the course (made by data-raw/public_data.R
+# and data-raw/construction_premium.R);
 # the licensed files from Absalon stay local and never go to GitHub
 data/*
 !data/.gitkeep
@@ -27,6 +28,9 @@ data/*
 !data/industries_ff_monthly.parquet
 !data/macro_predictors.parquet
 !data/cpi_monthly.parquet
+!data/construction_premia.parquet
+!data/construction_sort.parquet
+!data/construction_facts.parquet
 # CPZ light search: per-run logs and the results lock
 lecture-slides/factor-zoo/logs/
 lecture-slides/factor-zoo/results/.cpz_light_runs.lock
