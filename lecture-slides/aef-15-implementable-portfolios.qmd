@@ -933,6 +933,10 @@ $$
 - **Between anomalies:** $\tilde w_{i,t}$ is last month's weight after it drifted with the anomaly's return. Moving one dollar into or out of anomaly $i$ costs $\kappa_i$, its average cost per unit of turnover in the library: `r number(10000 * median(trade_cost[1, ]), 1)` basis points for the median anomaly
 - **An upper bound:** a stock that one anomaly buys and another sells pays twice, since we do not net trades across anomalies
 
+::: {.highlight}
+Netting matters: the trades of different characteristics often cancel out, so combining them lowers the costs. With costs on the netted trades, 15 characteristics are jointly significant instead of 6 without costs (DeMiguel, Martín-Utrera, Nogales & Uppal, 2020)
+:::
+
 ## The implementable efficient frontier
 
 ```{r}
