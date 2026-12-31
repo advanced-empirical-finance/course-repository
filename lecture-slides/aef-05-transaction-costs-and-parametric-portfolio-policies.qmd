@@ -1279,6 +1279,16 @@ sharpe_of <- function(period_start, name) {
 - In sample, the policy beats the market (Sharpe ratio `r number(sharpe_of("In", "Parametric policy"), 0.01)` against `r number(sharpe_of("In", "Value-weighted market"), 0.01)`); out of sample it falls behind (`r number(sharpe_of("Out", "Parametric policy"), 0.01)` against `r number(sharpe_of("Out", "Value-weighted market"), 0.01)`): after 2009, large stocks led
 - Few parameters reduce estimation error, but they cannot protect against a world that changes
 
+## Costs and many characteristics
+
+- DeMiguel, Martín-Utrera, Nogales & Uppal (2020) put transaction costs into the objective of the parametric policy and ask how many characteristics the investor needs
+- **Without costs,** 6 characteristics are jointly significant; **with costs,** 15
+- The trades that rebalance different characteristics often cancel out. A characteristic that is weak on its own can lower the costs of the others: combining characteristics diversifies trading
+
+::: {.highlight}
+Transaction costs give a reason to use more characteristics than the prominent factor models do
+:::
+
 ## Portfolio choice in five lectures
 
 - **Mean-variance** gives the optimal portfolio, if we knew $\mu$ and $\Sigma$
